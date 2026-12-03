@@ -27,7 +27,7 @@ const TABS: { value: SourceType; label: string }[] = [
   { value: "YOUTUBE", label: "YouTube" },
 ];
 
-const MAX_PDF_BYTES = 10 * 1024 * 1024;
+const MAX_PDF_BYTES = 4 * 1024 * 1024;
 
 export function AddSourceDialog({
   workspaceId,
@@ -95,7 +95,7 @@ export function AddSourceDialog({
       return;
     }
     if (next.size > MAX_PDF_BYTES) {
-      notifyError(new Error("PDFs must be 10 MB or smaller."), "File too large");
+      notifyError(new Error("PDFs must be 4 MB or smaller."), "File too large");
       return;
     }
     setFile(next);
@@ -175,7 +175,7 @@ export function AddSourceDialog({
               <span className="text-sm font-medium">
                 {file ? file.name : "Drop a PDF here or click to browse"}
               </span>
-              <span className="text-xs text-muted-foreground">Up to 10 MB</span>
+              <span className="text-xs text-muted-foreground">Up to 4 MB</span>
               <input
                 type="file"
                 accept="application/pdf"

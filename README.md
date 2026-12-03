@@ -228,6 +228,22 @@ In your Google OAuth client, set the redirect URI to `http://localhost:3000/api/
 
 ---
 
+## Deployment (Vercel)
+
+The app is deployed as two Vercel projects from this repo:
+
+| Project | Root directory | Preset | Notes |
+| --- | --- | --- | --- |
+| Backend | `server` | Express | `prisma generate` runs on install; the Express app is the default export of `src/index.ts` |
+| Frontend | `client` | Next.js | Forwards `/api/*` to the backend through `API_URL` |
+
+- **Database:** hosted PostgreSQL (e.g. Neon). Run `npx prisma migrate deploy` against it.
+- **Background jobs:** Inngest Cloud, connected to the backend project through the Vercel integration.
+- **Auth:** set `BETTER_AUTH_URL` and `CLIENT_URL` to the frontend URL, and set `NEXT_PUBLIC_API_URL` to the **frontend's own URL**, so every request, chat included, stays on one domain and the login cookie is sent.
+- **Uploads:** PDFs are limited to 4 MB, because Vercel functions reject request bodies over 4.5 MB.
+
+---
+
 ## Engineering highlights
 
 - **End-to-end RAG pipeline**: extraction, chunking with overlap, embeddings, vector search with a score threshold, and citations at the chunk level, with page numbers for PDFs.

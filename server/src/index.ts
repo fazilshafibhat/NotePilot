@@ -43,6 +43,11 @@ registerRoutes(app);
 app.use(errorHandler)
 
 
-app.listen(PORT, () => {
-    console.log(`Server is running on port ${PORT}`);
-});
+// On Vercel the platform serves the exported app; listen only when run directly.
+if (!process.env.VERCEL) {
+    app.listen(PORT, () => {
+        console.log(`Server is running on port ${PORT}`);
+    });
+}
+
+export default app;
