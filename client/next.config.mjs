@@ -1,7 +1,8 @@
-import type { NextConfig } from "next";
+// Plain JavaScript (not next.config.ts) so the config loads without the
+// native SWC compiler, which Hostinger's shared servers cannot run.
 
-const nextConfig: NextConfig = {
-  /* config options here */
+/** @type {import('next').NextConfig} */
+const nextConfig = {
   experimental: {
     agentFeedback: true,
   },
@@ -16,14 +17,6 @@ const nextConfig: NextConfig = {
     return [{ source: "/api/:path*", destination: `${apiUrl}/api/:path*` }];
   },
   partialPrefetching: true,
-  turbopack: {
-    rules: {
-      "*.css": {
-        loaders: ["@tailwindcss/turbopack"],
-        as: "*.css",
-      },
-    },
-  },
 };
 
 export default nextConfig;
