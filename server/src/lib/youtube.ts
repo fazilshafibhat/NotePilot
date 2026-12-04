@@ -7,6 +7,8 @@ import {
 } from "youtube-transcript";
 import { ValidationError } from "../types/app-error.js";
 
+const SUPADATA_TRANSCRIPT_URL = "https://api.supadata.ai/v1/transcript";
+
 /** Turns a transcript library error into a message the user can act on. */
 function describeTranscriptError(error: unknown): string {
     if (error instanceof YoutubeTranscriptVideoUnavailableError) {
@@ -24,6 +26,40 @@ function describeTranscriptError(error: unknown): string {
     return "Could not fetch the transcript for this video.";
 }
 
+/**
+ * Reads captions straight from YouTube's page. Free, but YouTube often
+ * refuses these requests from hosting providers' servers.
+ */
+async function fetchFromYoutube(videoId: string): Promise<string> {
+    const segments = await YoutubeTranscript.fetchTranscript(videoId);
+    return segments.map((segment) => segment.text).join(" ").trim();
+}
+
+/**
+ * Reads the video's existing captions through Supadata's API, which YouTube
+ * does not block. Used only when `SUPADATA_API_KEY` is set.
+ */
+async function fetchFromSupadata(videoId: string, apiKey: string): Promise<string> {
+    const params = new URLSearchParams({
+        url: `https://www.youtube.com/watch?v=${videoId}`,
+        text: "true",
+        // Only existing captions: no slow, paid AI transcription jobs.
+        mode: "native",
+    });
+
+    const response = await fetch(`${SUPADATA_TRANSCRIPT_URL}?${params}`, {
+        headers: { "x-api-key": apiKey },
+    });
+
+    if (!response.ok) {
+        const body = await response.text().catch(() => "");
+        throw new Error(`Supadata returned ${response.status}: ${body.slice(0, 300)}`);
+    }
+
+    const data = (await response.json()) as { content?: unknown };
+    return typeof data.content === "string" ? data.content.trim() : "";
+}
+
 export async function fetchYoutubeTranscript(url: string) {
     const videoId =
         url.match(
@@ -34,17 +70,30 @@ export async function fetchYoutubeTranscript(url: string) {
         throw new ValidationError("Enter a valid YouTube URL");
     }
 
-    let content: string;
+    let content = "";
+    let youtubeError: unknown;
     try {
-        const segments = await YoutubeTranscript.fetchTranscript(videoId);
-        content = segments.map((segment) => segment.text).join(" ").trim();
+        content = await fetchFromYoutube(videoId);
     } catch (error) {
+        youtubeError = error;
         console.error(`YouTube transcript failed for ${videoId}:`, error);
-        throw new ValidationError(describeTranscriptError(error));
+    }
+
+    const supadataKey = process.env.SUPADATA_API_KEY?.trim();
+    if (!content && supadataKey) {
+        try {
+            content = await fetchFromSupadata(videoId, supadataKey);
+        } catch (error) {
+            console.error(`Supadata transcript failed for ${videoId}:`, error);
+        }
     }
 
     if (!content) {
-        throw new ValidationError("No transcript found for this video");
+        throw new ValidationError(
+            youtubeError
+                ? describeTranscriptError(youtubeError)
+                : "No transcript found for this video",
+        );
     }
 
     return { videoId, content };

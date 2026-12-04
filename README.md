@@ -222,6 +222,7 @@ In your Google OAuth client, set the redirect URI to `http://localhost:3000/api/
 | `CLOUDINARY_*` | server | yes | PDF storage |
 | `MEM0_API_KEY` | server | yes | Long-term memory |
 | `TAVILY_API_KEY` | server | no | Turns on web search in chat |
+| `SUPADATA_API_KEY` | server | no | YouTube transcripts through Supadata, for servers that YouTube blocks |
 | `INNGEST_DEV` | server | dev only | Use the local Inngest dev server |
 | `API_URL` | client | no | Where Next.js forwards `/api/*` (default `http://localhost:8081`) |
 | `NEXT_PUBLIC_API_URL` | client | no | API URL the browser uses for streamed chat (default `http://localhost:8081`) |
